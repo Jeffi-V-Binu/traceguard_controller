@@ -1,0 +1,484 @@
+openapi: 3.0.3
+info:
+  title: TraceGuard Controller API
+  description: >
+    HTTP API for the TraceGuard Chaos Controller, covering health probes,
+    Chaos Trap evaluation and block registration, and admin/reporting endpoints.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Local TraceGuard Controller
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      operationId: getHealthz
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Controller is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                required:
+                  - status
+  /readyz:
+    get:
+      summary: Readiness probe
+      operationId: getReadyz
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Controller is ready to accept traffic
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ready
+                required:
+                  - status
+        '503':
+          description: Controller is not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/trap/evaluate:
+    post:
+      summary: Evaluate whether to inject a fault for a try-catch block execution
+      operationId: evaluateTrap
+      tags:
+        - Trap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrapContext'
+      responses:
+        '200':
+          description: Injection decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InjectionDecision'
+        '400':
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/blocks/register:
+    post:
+      summary: Register or update an instrumented try-catch block
+      operationId: registerBlock
+      tags:
+        - Trap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrapContext'
+      responses:
+        '200':
+          description: Block registered or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredBlock'
+        '400':
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/blocks:
+    get:
+      summary: List registered blocks
+      operationId: listBlocks
+      tags:
+        - Admin
+      parameters:
+        - name: service
+          in: query
+          required: false
+          description: Filter blocks by service name
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          description: Filter blocks by latest resilience category
+          schema:
+            $ref: '#/components/schemas/ResilienceCategory'
+      responses:
+        '200':
+          description: List of registered blocks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegisteredBlock'
+  /api/v1/blocks/{block_id}:
+    get:
+      summary: Get a registered block by ID
+      operationId: getBlock
+      tags:
+        - Admin
+      parameters:
+        - name: block_id
+          in: path
+          required: true
+          description: Unique block identifier
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Registered block details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredBlock'
+        '404':
+          description: Block not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/reports:
+    get:
+      summary: Get aggregated resilience classification report
+      operationId: getReports
+      tags:
+        - Reports
+      responses:
+        '200':
+          description: Aggregated resilience report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResilienceReport'
+  /api/v1/policies:
+    get:
+      summary: List all chaos policies
+      operationId: listPolicies
+      tags:
+        - Admin
+      responses:
+        '200':
+          description: List of chaos policies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChaosPolicy'
+    put:
+      summary: Create or update a chaos policy
+      operationId: upsertPolicy
+      tags:
+        - Admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChaosPolicy'
+      responses:
+        '200':
+          description: Policy created or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChaosPolicy'
+        '400':
+          description: Invalid policy payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/policies/{policy_id}:
+    delete:
+      summary: Delete a chaos policy by ID
+      operationId: deletePolicy
+      tags:
+        - Admin
+      parameters:
+        - name: policy_id
+          in: path
+          required: true
+          description: Unique policy identifier
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Policy deleted
+        '404':
+          description: Policy not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/v1/experiments/reset:
+    post:
+      summary: Reset experiment state
+      operationId: resetExperiments
+      tags:
+        - Admin
+      parameters:
+        - name: all
+          in: query
+          required: false
+          description: When true, also clears registered blocks and telemetry state
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Experiment state reset
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: reset
+                required:
+                  - status
+components:
+  schemas:
+    TrapContext:
+      type: object
+      required:
+        - block_id
+        - service_name
+        - timestamp
+      properties:
+        block_id:
+          type: string
+        service_name:
+          type: string
+        file_path:
+          type: string
+        line_number:
+          type: integer
+        function_name:
+          type: string
+        trace_id:
+          type: string
+          description: 32-char hex OTel TraceID if active
+        span_id:
+          type: string
+          description: 16-char hex OTel SpanID if active
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+        timestamp:
+          type: string
+          format: date-time
+    FaultSpec:
+      type: object
+      required:
+        - fault_type
+        - error_message
+      properties:
+        fault_type:
+          type: string
+          description: e.g., DB_TIMEOUT, NETWORK_ERROR, GENERIC_ERROR
+        error_message:
+          type: string
+        error_code:
+          type: string
+        delay_ms:
+          type: integer
+          description: Optional artificial latency before throwing
+        attributes:
+          type: object
+          additionalProperties:
+            type: string
+    InjectionDecision:
+      type: object
+      required:
+        - inject
+      properties:
+        inject:
+          type: boolean
+        injection_id:
+          type: string
+          description: Unique ID for telemetry correlation
+        fault:
+          $ref: '#/components/schemas/FaultSpec'
+        reason:
+          type: string
+          description: e.g., policy_match, cooldown, disabled
+    ResilienceCategory:
+      type: string
+      enum:
+        - silent
+        - observable
+        - debuggable
+        - resilient
+        - unclassified
+    ClassificationResult:
+      type: object
+      required:
+        - block_id
+        - service_name
+        - injection_id
+        - category
+        - has_error_log
+        - has_stack_trace
+        - confidence
+        - reason
+        - classified_at
+      properties:
+        block_id:
+          type: string
+        service_name:
+          type: string
+        injection_id:
+          type: string
+        trace_id:
+          type: string
+        category:
+          $ref: '#/components/schemas/ResilienceCategory'
+        http_status:
+          type: integer
+        has_error_log:
+          type: boolean
+        has_stack_trace:
+          type: boolean
+        confidence:
+          type: number
+          format: double
+          minimum: 0.0
+          maximum: 1.0
+        reason:
+          type: string
+        evidence:
+          type: object
+          additionalProperties: true
+        classified_at:
+          type: string
+          format: date-time
+    RegisteredBlock:
+      type: object
+      required:
+        - block_id
+        - service_name
+        - first_seen_at
+        - last_seen_at
+        - hit_count
+        - inject_count
+      properties:
+        block_id:
+          type: string
+        service_name:
+          type: string
+        file_path:
+          type: string
+        line_number:
+          type: integer
+        function_name:
+          type: string
+        first_seen_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        hit_count:
+          type: integer
+          format: int64
+        inject_count:
+          type: integer
+          format: int64
+        latest_classification:
+          $ref: '#/components/schemas/ClassificationResult'
+    ChaosPolicy:
+      type: object
+      required:
+        - policy_id
+        - mode
+        - probability
+        - fault
+        - enabled
+      properties:
+        policy_id:
+          type: string
+        block_id:
+          type: string
+          description: Empty = wildcard/global default
+        service_name:
+          type: string
+          description: Empty = all services
+        mode:
+          type: string
+          description: disabled, always, probabilistic, once_per_block
+        probability:
+          type: number
+          format: double
+          minimum: 0.0
+          maximum: 1.0
+        fault:
+          $ref: '#/components/schemas/FaultSpec'
+        cooldown_ms:
+          type: integer
+        enabled:
+          type: boolean
+    ResilienceReport:
+      type: object
+      required:
+        - total_blocks
+        - counts
+        - blocks
+      properties:
+        total_blocks:
+          type: integer
+        counts:
+          type: object
+          required:
+            - silent
+            - observable
+            - debuggable
+            - resilient
+            - unclassified
+          properties:
+            silent:
+              type: integer
+            observable:
+              type: integer
+            debuggable:
+              type: integer
+            resilient:
+              type: integer
+            unclassified:
+              type: integer
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegisteredBlock'
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: string

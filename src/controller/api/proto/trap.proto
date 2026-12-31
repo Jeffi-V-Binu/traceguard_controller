@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package traceguard.trap.v1;
+
+option go_package = "github.com/traceguard/controller/api/proto/trapv1;trapv1";
+
+// TrapService provides gRPC parity with the HTTP Trap API:
+//   - POST /api/v1/trap/evaluate
+//   - POST /api/v1/blocks/register
+service TrapService {
+  rpc EvaluateTrap(EvaluateTrapRequest) returns (EvaluateTrapResponse);
+  rpc RegisterBlocks(RegisterBlocksRequest) returns (RegisterBlocksResponse);
+}
+
+message EvaluateTrapRequest {
+  string block_id = 1;
+  string service_name = 2;
+  string file_path = 3;
+  int32 line_number = 4;
+  string function_name = 5;
+  string trace_id = 6;
+  string span_id = 7;
+  map<string, string> metadata = 8;
+}
+
+message FaultSpec {
+  string fault_type = 1;
+  string error_message = 2;
+  string error_code = 3;
+  int32 delay_ms = 4;
+}
+
+message EvaluateTrapResponse {
+  bool inject = 1;
+  string injection_id = 2;
+  FaultSpec fault = 3;
+  string reason = 4;
+}
+
+message RegisterBlockItem {
+  string block_id = 1;
+  string file_path = 2;
+  int32 line_number = 3;
+  string function_name = 4;
+}
+
+message RegisterBlocksRequest {
+  string service_name = 1;
+  repeated RegisterBlockItem blocks = 2;
+}
+
+message RegisterBlocksResponse {
+  int32 registered = 1;
+}

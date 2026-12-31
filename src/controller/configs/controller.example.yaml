@@ -1,0 +1,72 @@
+# TraceGuard Controller Configuration Example
+#
+# Precedence order (highest to lowest):
+#   1. Environment variables (TRACEGUARD_*)
+#   2. YAML configuration file (--config flag or TRACEGUARD_CONFIG env var)
+#   3. Built-in defaults (shown below; controller runs with zero YAML file)
+
+server:
+  # HTTP API, /metrics, /healthz, and /readyz listen address (env: TRACEGUARD_SERVER_ADDR)
+  addr: ":8080"
+  # HTTP request read timeout (env: TRACEGUARD_SERVER_READ_TIMEOUT)
+  read_timeout: 5s
+  # HTTP response write timeout (env: TRACEGUARD_SERVER_WRITE_TIMEOUT)
+  write_timeout: 10s
+  # Graceful server drain timeout on SIGINT/SIGTERM (env: TRACEGUARD_SERVER_SHUTDOWN_TIMEOUT)
+  shutdown_timeout: 10s
+
+trap_grpc:
+  # Enable optional gRPC trap evaluation server (env: TRACEGUARD_TRAP_GRPC_ENABLED)
+  enabled: true
+  # gRPC trap server listen address (env: TRACEGUARD_TRAP_GRPC_ADDR)
+  addr: ":9091"
+
+otlp:
+  grpc:
+    # Enable OTLP gRPC telemetry receiver (env: TRACEGUARD_OTLP_GRPC_ENABLED)
+    enabled: true
+    # Standard OTLP gRPC listen address (env: TRACEGUARD_OTLP_GRPC_ADDR)
+    addr: ":4317"
+  http:
+    # Enable OTLP HTTP telemetry receiver (env: TRACEGUARD_OTLP_HTTP_ENABLED)
+    enabled: true
+    # Standard OTLP HTTP listen address (env: TRACEGUARD_OTLP_HTTP_ADDR)
+    addr: ":4318"
+
+chaos:
+  # Global chaos injection kill-switch (env: TRACEGUARD_CHAOS_ENABLED)
+  enabled: true
+  # Default chaos evaluation mode: disabled, always, probabilistic, targeted, once_per_block
+  # (env: TRACEGUARD_CHAOS_DEFAULT_MODE)
+  default_mode: "probabilistic"
+  # Default fault injection probability in [0.0, 1.0] (env: TRACEGUARD_CHAOS_DEFAULT_PROBABILITY)
+  default_probability: 0.25
+  # Default fault identifier when no block/service policy overrides it (env: TRACEGUARD_CHAOS_DEFAULT_FAULT_TYPE)
+  # Built-in presets include GENERIC_ERROR, DB_TIMEOUT, NETWORK_ERROR, NULL_REFERENCE; custom strings are allowed.
+  default_fault_type: "GENERIC_ERROR"
+  # Minimum interval between injections on the same block (env: TRACEGUARD_CHAOS_COOLDOWN)
+  cooldown: 2s
+
+telemetry:
+  # Maximum wait window to correlate OTLP spans and logs for a trace (env: TRACEGUARD_TELEMETRY_CORRELATION_WINDOW)
+  correlation_window: 5s
+  # Maximum number of incomplete traces buffered in memory (env: TRACEGUARD_TELEMETRY_MAX_PENDING_TRACES)
+  max_pending_traces: 10000
+
+analyst:
+  # Classification mode/strategy for the pluggable Telemetry Analyst (env: TRACEGUARD_ANALYST_MODE)
+  mode: "default"
+  # Optional custom analyst tuning parameters (map[string]any)
+  params: {}
+
+store:
+  # Retention TTL for chaos events in memory (env: TRACEGUARD_STORE_EVENT_TTL)
+  event_ttl: 1h
+  # Ring-buffer capacity cap for stored chaos events (env: TRACEGUARD_STORE_MAX_EVENTS)
+  max_events: 50000
+
+logging:
+  # Log level: debug, info, warn, error (env: TRACEGUARD_LOG_LEVEL)
+  level: "info"
+  # Log output format: json or text (env: TRACEGUARD_LOG_FORMAT)
+  format: "json"

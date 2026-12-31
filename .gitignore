@@ -1,0 +1,101 @@
+# =============================================================================
+# TraceGuard .gitignore (Go + Node.js/TypeScript + Docker + Observability)
+# =============================================================================
+
+# --- Go (src/controller) ---
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+coverage.html
+vendor/
+go.work
+go.work.sum
+src/controller/controller
+src/controller/controller.exe
+
+# --- Node.js / TypeScript / Babel (CLI & demo app) ---
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+.cache/
+.eslintcache
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.npm/
+
+# --- Docker & Local Observability Data ---
+docker-compose.override.yml
+docker-compose.local.yml
+prometheus_data/
+grafana_data/
+otel_data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# --- Local Config Overrides (keep *.example.yaml tracked) ---
+*.local.yaml
+*.local.yml
+src/controller/configs/controller.yaml
+
+# --- Environment & Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+
+# --- Logs, Crash Dumps & Temp ---
+*.log
+logs/
+tmp/
+temp/
+*.tmp
+*.bak
+*.pid
+*.seed
+*.pid.lock
+core
+core.*
+
+# --- OS Files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# --- Local AI / Agent Workflow Files ---
+.agents/
+AGENTS.md
+IMPLEMENTATION_LEDGER.md
+
+# --- IDEs & Editors ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+*.sublime-project
